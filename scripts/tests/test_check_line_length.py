@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from check_line_length import check_file_lines  # noqa: E402
 from check_text import main as check_text_main  # noqa: E402
 from file_kinds import (  # noqa: E402
+    KIND_C_CPP,
     KIND_MARKDOWN,
     KIND_PYTHON,
     KIND_RST,
@@ -211,6 +212,251 @@ class CheckLineLengthTests(unittest.TestCase):
             self.assertEqual(
                 check_file_lines(root, Path("doc.rst"), KIND_RST, 80), []
             )
+
+    def test_c_single_line_block_comment_untouched_under_fix(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "clean.c"
+            original = (
+                "/**\n"
+                " * @file     clean.c\n"
+                " * @brief    Sample clean C source\n"
+                " *\n"
+                " * @copyright\n"
+                " * Copyright (c) 2026 Example\n"
+                " *\n"
+                " */\n"
+                "\n"
+                "#include <stdint.h>\n"
+                "\n"
+                "/* short comment */\n"
+                "/*tight*/\n"
+                "/* keep  double  spacing */\n"
+                "enum { TOK_WHILE = 1 };\n"
+                "\n"
+                "void demo(void) {\n"
+                "    /* indented short comment */\n"
+                "    uint64_t count = 0;\n"
+                "    (void)count;\n"
+                "}\n"
+            )
+            p.write_text(original, encoding="utf-8")
+            self.assertEqual(
+                check_file_lines(root, Path("clean.c"), KIND_C_CPP, 80), []
+            )
+            findings = check_file_lines(
+                root, Path("clean.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), original)
+
+    def test_c_overlong_single_line_block_comment_wraps_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "wrap.c"
+            p.write_text(
+                "/* This is an overlong single-line block comment that "
+                "exceeds eighty columns and must wrap cleanly. */\n"
+                "uint64_t a = 1;\n"
+                "\n"
+                "void fn(void) {\n"
+                "    /* Indented single-line comment that also exceeds eighty "
+                "columns and needs aligned star continuation. */\n"
+                "\t/* Tab-indented single-line comment that exceeds eighty "
+                "columns and wraps with a tab-aligned star line. */\n"
+                "}\n"
+                "\n"
+                "/** Doxygen single-line comment that exceeds eighty columns "
+                "and wraps cleanly onto a star continuation line. */\n"
+                "void after(void);\n",
+                encoding="utf-8",
+            )
+            findings1 = check_file_lines(
+                root, Path("wrap.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings1, [])
+            after_first = p.read_text(encoding="utf-8")
+            self.assertEqual(
+                after_first,
+                "/* This is an overlong single-line block comment that exceeds "
+                "eighty columns and\n"
+                " * must wrap cleanly. */\n"
+                "uint64_t a = 1;\n"
+                "\n"
+                "void fn(void) {\n"
+                "    /* Indented single-line comment that also exceeds eighty "
+                "columns and needs\n"
+                "     * aligned star continuation. */\n"
+                "\t/* Tab-indented single-line comment that exceeds eighty "
+                "columns and wraps with\n"
+                "\t * a tab-aligned star line. */\n"
+                "}\n"
+                "\n"
+                "/** Doxygen single-line comment that exceeds eighty columns "
+                "and wraps cleanly\n"
+                " * onto a star continuation line. */\n"
+                "void after(void);\n",
+            )
+
+            # Second pass must be strictly idempotent (zero findings, zero diff)
+            findings2 = check_file_lines(
+                root, Path("wrap.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings2, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), after_first)
+
+    def test_c_suffix_length_accounted_for_on_wrap_boundary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "edge.c"
+            # Without " */" it is 38 chars (<= 40), with " */" it is 41 (> 40).
+            p.write_text(
+                "/* alpha beta gamma delta epsilon zeta */\n",
+                encoding="utf-8",
+            )
+            findings1 = check_file_lines(
+                root, Path("edge.c"), KIND_C_CPP, 40, fix=True
+            )
+            self.assertEqual(findings1, [])
+            expected = "/* alpha beta gamma delta epsilon\n * zeta */\n"
+            self.assertEqual(p.read_text(encoding="utf-8"), expected)
+
+            findings2 = check_file_lines(
+                root, Path("edge.c"), KIND_C_CPP, 40, fix=True
+            )
+            self.assertEqual(findings2, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), expected)
+
+    def test_c_multiline_block_comments_pack_and_preserve_closer(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "multi.c"
+            p.write_text(
+                "/* First short line\n"
+                " * second short line.\n"
+                " */\n"
+                "int a = 1;\n"
+                "\n"
+                "/*\n"
+                " * Standalone opener line\n"
+                " * packs with next line.\n"
+                " */\n"
+                "int b = 2;\n"
+                "\n"
+                "/* Trailing closer line\n"
+                " * must keep its delimiter. */\n"
+                "uint64_t c = 3;\n"
+                "\n"
+                "/** Doxygen opener line\n"
+                " * packs with continuation. */\n"
+                "void d(void);\n",
+                encoding="utf-8",
+            )
+            before = check_file_lines(root, Path("multi.c"), KIND_C_CPP, 80)
+            self.assertEqual(len(before), 4)
+
+            findings1 = check_file_lines(
+                root, Path("multi.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings1, [])
+            after_first = p.read_text(encoding="utf-8")
+            self.assertEqual(
+                after_first,
+                "/* First short line second short line.\n"
+                " */\n"
+                "int a = 1;\n"
+                "\n"
+                "/*\n"
+                " * Standalone opener line packs with next line.\n"
+                " */\n"
+                "int b = 2;\n"
+                "\n"
+                "/* Trailing closer line must keep its delimiter. */\n"
+                "uint64_t c = 3;\n"
+                "\n"
+                "/** Doxygen opener line packs with continuation. */\n"
+                "void d(void);\n",
+            )
+
+            findings2 = check_file_lines(
+                root, Path("multi.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings2, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), after_first)
+
+    def test_c_multi_comment_and_code_after_closer_not_mangled(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "mixed.c"
+            original = (
+                "/* a */ int x = 1; /* b */\n"
+                "/* tag */ int y = 2;\n"
+                "/* first */ /* second */\n"
+                "/* multi-line\n"
+                " * end */ int z = 3;\n"
+                "/* Note: comments start with /* and end here */\n"
+                "enum { TOK_WHILE = 4 };\n"
+            )
+            p.write_text(original, encoding="utf-8")
+            self.assertEqual(
+                check_file_lines(root, Path("mixed.c"), KIND_C_CPP, 80), []
+            )
+            findings1 = check_file_lines(
+                root, Path("mixed.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings1, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), original)
+
+            findings2 = check_file_lines(
+                root, Path("mixed.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings2, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), original)
+
+    def test_c_line_comments_pack_cleanly_and_are_idempotent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "slashes.c"
+            p.write_text(
+                "// Single clean line comment.\n"
+                "\n"
+                "// First short line\n"
+                "// second short line.\n"
+                "\n"
+                "/// Doxygen slash line\n"
+                "/// continues cleanly.\n"
+                "\n"
+                "/* Block comment does not merge */\n"
+                "// with following line comment.\n"
+                "\n"
+                "// Overlong line comment that exceeds eighty columns and "
+                "should wrap cleanly onto a second line.\n",
+                encoding="utf-8",
+            )
+            findings1 = check_file_lines(
+                root, Path("slashes.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings1, [])
+            after_first = p.read_text(encoding="utf-8")
+            self.assertIn("// Single clean line comment.\n", after_first)
+            self.assertIn(
+                "// First short line second short line.\n", after_first
+            )
+            self.assertIn(
+                "/// Doxygen slash line continues cleanly.\n", after_first
+            )
+            self.assertIn(
+                "/* Block comment does not merge */\n"
+                "// with following line comment.\n",
+                after_first,
+            )
+            self.assertNotIn("/// Doxygen slash line /", after_first)
+
+            findings2 = check_file_lines(
+                root, Path("slashes.c"), KIND_C_CPP, 80, fix=True
+            )
+            self.assertEqual(findings2, [])
+            self.assertEqual(p.read_text(encoding="utf-8"), after_first)
 
     def test_check_text_cli_exit_codes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

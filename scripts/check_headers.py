@@ -73,6 +73,21 @@ def _is_comment_line(line: str, marker: str) -> bool:
     return line == marker or line.startswith(f"{marker} ")
 
 
+def _is_existing_header_block(
+    lines: list[str], start_idx: int, end_idx: int, style: str
+) -> bool:
+    """Return True if `lines[start_idx:end_idx]` is a Doxygen file header."""
+    marker = "#" if style == "hash" else " *"
+    body_end = end_idx - 1 if style == "c_block" else end_idx
+    for raw in lines[start_idx + 1 : body_end]:
+        if raw == marker:
+            continue
+        content = raw[len(marker) + 1 :]
+        if content.startswith(("@file", "@copyright")):
+            return True
+    return False
+
+
 def _find_block_end(lines: list[str], start_idx: int, style: str) -> int | None:
     """Return exclusive end index of an existing leading header block."""
     if start_idx >= len(lines):
@@ -83,6 +98,8 @@ def _find_block_end(lines: list[str], start_idx: int, style: str) -> int | None:
         end = start_idx + 1
         while end < len(lines) and _is_comment_line(lines[end], "#"):
             end += 1
+        if not _is_existing_header_block(lines, start_idx, end, style):
+            return None
         return end
     if style == "c_block":
         if lines[start_idx] != "/**":
@@ -90,7 +107,12 @@ def _find_block_end(lines: list[str], start_idx: int, style: str) -> int | None:
         end = start_idx + 1
         while end < len(lines):
             if lines[end] == " */":
-                return end + 1
+                block_end = end + 1
+                if not _is_existing_header_block(
+                    lines, start_idx, block_end, style
+                ):
+                    return None
+                return block_end
             if not _is_comment_line(lines[end], " *"):
                 return None
             end += 1
@@ -279,32 +301,37 @@ def check_file_header(
     lines = text.splitlines()
     start_idx = 1 if (lines and lines[0].startswith("#!")) else 0
 
-    if fix:
-        block_end = _find_block_end(lines, start_idx, kind.header_style)
-        if block_end is None:
-            brief = "TODO"
-            details = None
-            rest = lines[start_idx:]
-        else:
-            brief, details = _extract_existing_brief_and_details(
-                lines, start_idx, block_end, kind.header_style
-            )
-            rest = lines[block_end:]
+    findings = _validate_header_lines(
+        rel_path, lines, start_idx, kind.header_style, notice_lines
+    )
+    if not fix or not findings:
+        return findings
 
-        if rest and rest[0] == "":
-            rest = rest[1:]
-
-        header_lines = _format_header(
-            kind.header_style, rel_path.name, brief, notice_lines, details
+    block_end = _find_block_end(lines, start_idx, kind.header_style)
+    if block_end is None:
+        brief = "TODO"
+        details = None
+        rest = lines[start_idx:]
+    else:
+        brief, details = _extract_existing_brief_and_details(
+            lines, start_idx, block_end, kind.header_style
         )
-        new_lines = lines[:start_idx] + header_lines
-        if rest:
-            new_lines.append("")
-            new_lines.extend(rest)
-        new_text = "\n".join(new_lines) + ("\n" if had_trailing_nl else "")
-        if new_text != text:
-            full_path.write_text(new_text, encoding="utf-8")
-            lines = new_lines
+        rest = lines[block_end:]
+
+    if rest and rest[0] == "":
+        rest = rest[1:]
+
+    header_lines = _format_header(
+        kind.header_style, rel_path.name, brief, notice_lines, details
+    )
+    new_lines = lines[:start_idx] + header_lines
+    if rest:
+        new_lines.append("")
+        new_lines.extend(rest)
+    new_text = "\n".join(new_lines) + ("\n" if had_trailing_nl else "")
+    if new_text != text:
+        full_path.write_text(new_text, encoding="utf-8")
+        lines = new_lines
 
     return _validate_header_lines(
         rel_path, lines, start_idx, kind.header_style, notice_lines

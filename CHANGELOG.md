@@ -19,6 +19,17 @@ Record the important changes of docs-traceability-setup. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed C/C++ block comment corruption in `scripts/check_line_length.py` under
+  `--fix` by preserving closing `*/` delimiters as `ProseLine.suffix`, aligning
+  continuation prefixes to ` * ` instead of nested `/* `, skipping lines with
+  code or multiple block comments after `*/`, and rewriting only prose runs with
+  line-length or greedy-packing violations.
+- Hardened `scripts/check_headers.py` under `--fix` so already-valid files are
+  never rewritten and leading non-file-header `/** ... */` or `##` comments are
+  preserved.
+
 ### Changed
 
 - Updated `docs/THIRD-PARTY-NOTICES.md` and

@@ -188,6 +188,145 @@ class CheckHeadersTests(unittest.TestCase):
             self.assertEqual(findings, [])
             self.assertEqual(len(notices), 1)
 
+    def test_valid_c_h_py_files_untouched_under_fix(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            samples = {
+                "mod.py": (
+                    KIND_PYTHON,
+                    "##\n"
+                    "# @file     mod.py\n"
+                    "# @brief    Implement sample logic\n"
+                    "#\n"
+                    "# @details  Extra details.\n"
+                    "#\n"
+                    "# @copyright\n"
+                    "# Copyright (c) 2026 Example Corp\n"
+                    "#\n"
+                    "#    /LICENSE.md\n"
+                    "#\n"
+                    "\n"
+                    "x = 1\n",
+                ),
+                "core.c": (
+                    KIND_C_CPP,
+                    "/**\n"
+                    " * @file     core.c\n"
+                    " * @brief    Core implementation\n"
+                    " *\n"
+                    " * @copyright\n"
+                    " * Copyright (c) 2026 Example Corp\n"
+                    " *\n"
+                    " *    /LICENSE.md\n"
+                    " *\n"
+                    " */\n"
+                    "\n"
+                    "int core(void) { return 0; }\n",
+                ),
+                "core.h": (
+                    KIND_C_CPP,
+                    "/**\n"
+                    " * @file     core.h\n"
+                    " * @brief    Core declarations\n"
+                    " *\n"
+                    " * @copyright\n"
+                    " * Copyright (c) 2026 Example Corp\n"
+                    " *\n"
+                    " *    /LICENSE.md\n"
+                    " *\n"
+                    " */\n"
+                    "\n"
+                    "#ifndef CORE_H\n"
+                    "#define CORE_H\n"
+                    "int core(void);\n"
+                    "#endif\n",
+                ),
+            }
+            for name, (kind, content) in samples.items():
+                p = root / name
+                p.write_text(content, encoding="utf-8")
+                findings = check_file_header(
+                    root, Path(name), kind, NOTICE, fix=True
+                )
+                self.assertEqual(findings, [], name)
+                self.assertEqual(p.read_text(encoding="utf-8"), content, name)
+
+    def test_empty_file_and_missing_header_fix_safe(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            empty_c = root / "empty.c"
+            empty_c.write_text("", encoding="utf-8")
+            findings1 = check_file_header(
+                root, Path("empty.c"), KIND_C_CPP, NOTICE, fix=True
+            )
+            self.assertEqual(len(findings1), 1)
+            self.assertIn("@brief", findings1[0].message)
+            after_first = empty_c.read_text(encoding="utf-8")
+            self.assertTrue(after_first.startswith("/**\n * @file     empty.c"))
+            self.assertTrue(after_first.endswith(" */\n"))
+
+            findings2 = check_file_header(
+                root, Path("empty.c"), KIND_C_CPP, NOTICE, fix=True
+            )
+            self.assertEqual(len(findings2), 1)
+            self.assertEqual(empty_c.read_text(encoding="utf-8"), after_first)
+
+            hdr = root / "api.h"
+            hdr.write_text("#pragma once\nint api_init(void);\n", "utf-8")
+            findings_h = check_file_header(
+                root, Path("api.h"), KIND_C_CPP, NOTICE, fix=True
+            )
+            self.assertEqual(len(findings_h), 1)
+            updated_h = hdr.read_text(encoding="utf-8")
+            self.assertIn(
+                " */\n\n#pragma once\nint api_init(void);\n", updated_h
+            )
+
+    def test_non_doxygen_and_function_leading_comments_preserved(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy = root / "legacy.c"
+            legacy_body = (
+                "/* Copyright (c) 2020 Legacy Author */\n\n"
+                "int legacy_fn(void) { return 1; }\n"
+            )
+            legacy.write_text(legacy_body, encoding="utf-8")
+            findings_leg = check_file_header(
+                root, Path("legacy.c"), KIND_C_CPP, NOTICE, fix=True
+            )
+            self.assertEqual(len(findings_leg), 1)
+            self.assertTrue(
+                legacy.read_text(encoding="utf-8").endswith(legacy_body)
+            )
+
+            doc_fn = root / "parse.h"
+            doc_body = (
+                "/**\n"
+                " * @brief Parse integer.\n"
+                " * @param s Input string.\n"
+                " */\n"
+                "int parse_int(const char *s);\n"
+            )
+            doc_fn.write_text(doc_body, encoding="utf-8")
+            findings_doc = check_file_header(
+                root, Path("parse.h"), KIND_C_CPP, NOTICE, fix=True
+            )
+            self.assertEqual(len(findings_doc), 1)
+            self.assertTrue(
+                doc_fn.read_text(encoding="utf-8").endswith(doc_body)
+            )
+
+            py_sec = root / "consts.py"
+            py_body = "##\n# Module constants\nANSWER = 42\n"
+            py_sec.write_text(py_body, encoding="utf-8")
+            findings_py = check_file_header(
+                root, Path("consts.py"), KIND_PYTHON, NOTICE, fix=True
+            )
+            self.assertEqual(len(findings_py), 1)
+            self.assertTrue(
+                py_sec.read_text(encoding="utf-8").endswith(py_body)
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

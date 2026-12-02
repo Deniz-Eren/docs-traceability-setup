@@ -66,6 +66,7 @@ TOOL_DIRECTIVE_RE = re.compile(
     r"^(?:noqa|type:|pragma:|pylint:|shellcheck|fmt:|isort:)\b",
     re.IGNORECASE,
 )
+C_LINE_COMMENT_RE = re.compile(r"^(\s*)(//!|/{2,})")
 
 
 @dataclass(frozen=True)
@@ -374,12 +375,19 @@ def _header_end_index(lines: list[str], style: str | None) -> int:
         end = idx + 1
         while end < len(lines) and lines[end].startswith("#"):
             end += 1
-        return end
+        if any("@file" in ln or "@copyright" in ln for ln in lines[idx:end]):
+            return end
+        return idx
     if style == "c_block" and lines[idx].strip() == "/**":
         end = idx + 1
         while end < len(lines):
             if lines[end].strip() == "*/":
-                return end + 1
+                if any(
+                    "@file" in ln or "@copyright" in ln
+                    for ln in lines[idx : end + 1]
+                ):
+                    return end + 1
+                return idx
             end += 1
     return idx
 
@@ -547,61 +555,179 @@ def _collect_hash_only(
     return collector.runs
 
 
+def _after_close_opens_block(after_close: str) -> bool:
+    """Return True if text after `*/` opens an unclosed `/*` comment."""
+    rest = after_close.strip()
+    if not rest.startswith("/*"):
+        return False
+    return "*/" not in rest[2:]
+
+
 def _collect_c_cpp(
     lines: list[str], notice_values: tuple[str, ...]
 ) -> list[ProseRun]:
     collector = _RunCollector()
     hdr_end = _header_end_index(lines, "c_block")
     in_block = False
+    last_slash_marker: str | None = None
 
     for no, raw in enumerate(lines, start=1):
         if no <= hdr_end:
             continue
         stripped = raw.strip()
         if in_block:
-            end = stripped.endswith("*/") and "/*" not in stripped
-            body = stripped[:-2] if end else stripped
-            text = body.strip().lstrip("*").strip() if body.strip(" *") else ""
-            if (
-                not text
-                or _is_non_packed_comment(text)
-                or _is_verbatim_notice(raw, notice_values, (" * ",))
-            ):
+            last_slash_marker = None
+            line = raw.rstrip()
+            close_idx = line.find("*/")
+            end = close_idx != -1
+            if end:
+                after_close = line[close_idx + 2 :]
+                if after_close.strip():
+                    collector.break_run()
+                    in_block = _after_close_opens_block(after_close)
+                    continue
+                before_close = line[:close_idx]
+                before_close_rstrip = before_close.rstrip()
+                suffix = before_close[len(before_close_rstrip) :] + "*/"
+            else:
+                before_close_rstrip = line
+                suffix = ""
+
+            body_stripped = before_close_rstrip.lstrip()
+            if not body_stripped.strip(" *"):
                 collector.break_run()
             else:
-                prefix, _ = _split_prefix_text(raw, text)
-                collector.add(
-                    ProseLine(no, prefix, text, indent=len(prefix)), prefix
-                )
-            in_block = not end
+                text = body_stripped.lstrip("*").lstrip()
+                if (
+                    not text
+                    or _is_non_packed_comment(text)
+                    or _is_verbatim_notice(raw, notice_values, (" * ",))
+                ):
+                    collector.break_run()
+                else:
+                    m_list = MD_LIST_RE.match(text)
+                    if m_list:
+                        collector.break_run()
+                        item_text = m_list.group(4)
+                        prefix, _ = _split_prefix_text(
+                            before_close_rstrip, item_text
+                        )
+                        body_prefix = before_close_rstrip[
+                            : len(before_close_rstrip) - len(text)
+                        ]
+                        cont = body_prefix + " " * (
+                            len(prefix) - len(body_prefix)
+                        )
+                        collector.add(
+                            ProseLine(
+                                no,
+                                prefix,
+                                item_text,
+                                suffix=suffix,
+                                indent=len(prefix),
+                            ),
+                            cont,
+                        )
+                    else:
+                        prefix, _ = _split_prefix_text(
+                            before_close_rstrip, text
+                        )
+                        collector.add(
+                            ProseLine(
+                                no,
+                                prefix,
+                                text,
+                                suffix=suffix,
+                                indent=len(prefix),
+                            ),
+                            prefix,
+                        )
+            if end:
+                collector.break_run()
+                in_block = False
             continue
 
         if stripped.startswith("/*"):
-            body = stripped[2:]
-            end = body.rstrip().endswith("*/")
-            text = (
-                (body.rstrip()[:-2] if end else body)
-                .strip()
-                .lstrip("*")
-                .strip()
-            )
+            last_slash_marker = None
             collector.break_run()
+            line = raw.rstrip()
+            open_idx = line.index("/*")
+            lead_ws = line[:open_idx]
+            cont_margin = f"{lead_ws} * "
+            close_rel = line[open_idx + 2 :].find("*/")
+            end = close_rel != -1
+            if end:
+                close_idx = open_idx + 2 + close_rel
+                after_close = line[close_idx + 2 :]
+                if after_close.strip():
+                    in_block = _after_close_opens_block(after_close)
+                    continue
+                before_close = line[:close_idx]
+                before_close_rstrip = before_close.rstrip()
+                suffix = before_close[len(before_close_rstrip) :] + "*/"
+            else:
+                before_close_rstrip = line
+                suffix = ""
+
+            inside = before_close_rstrip[open_idx + 2 :]
+            text = inside.lstrip(" \t").lstrip("*").lstrip(" \t")
             if (
                 text
                 and not _is_non_packed_comment(text)
                 and not _is_verbatim_notice(raw, notice_values, (" * ", "/* "))
             ):
-                prefix, _ = _split_prefix_text(raw, text)
-                collector.add(
-                    ProseLine(no, prefix, text, indent=len(prefix)), prefix
-                )
-            in_block = not end
+                m_list = MD_LIST_RE.match(text)
+                if m_list:
+                    item_text = m_list.group(4)
+                    prefix, _ = _split_prefix_text(
+                        before_close_rstrip, item_text
+                    )
+                    cont = cont_margin + " " * max(
+                        0, len(prefix) - len(cont_margin)
+                    )
+                    collector.add(
+                        ProseLine(
+                            no,
+                            prefix,
+                            item_text,
+                            suffix=suffix,
+                            indent=len(cont),
+                        ),
+                        cont,
+                    )
+                else:
+                    prefix, _ = _split_prefix_text(before_close_rstrip, text)
+                    collector.add(
+                        ProseLine(
+                            no,
+                            prefix,
+                            text,
+                            suffix=suffix,
+                            indent=len(cont_margin),
+                        ),
+                        cont_margin,
+                    )
+            if end:
+                collector.break_run()
+                in_block = False
+            else:
+                in_block = True
             continue
 
         if not stripped.startswith("//"):
+            last_slash_marker = None
             collector.break_run()
             continue
-        text = stripped[2:].strip()
+
+        line = raw.rstrip()
+        m_slash = C_LINE_COMMENT_RE.match(line)
+        assert m_slash is not None
+        marker = m_slash.group(2)
+        if last_slash_marker is not None and last_slash_marker != marker:
+            collector.break_run()
+        last_slash_marker = marker
+
+        text = line[m_slash.end() :].lstrip()
         if (
             not text
             or _is_non_packed_comment(text)
@@ -613,15 +739,15 @@ def _collect_c_cpp(
         if m_list:
             collector.break_run()
             item_text = m_list.group(4)
-            prefix, _ = _split_prefix_text(raw, item_text)
-            slash_prefix = raw[: raw.index("//") + 2]
-            cont = slash_prefix + " " * (len(prefix) - len(slash_prefix))
+            prefix, _ = _split_prefix_text(line, item_text)
+            body_prefix = line[: len(line) - len(text)]
+            cont = body_prefix + " " * (len(prefix) - len(body_prefix))
             collector.add(
                 ProseLine(no, prefix, item_text, indent=len(prefix)),
                 cont,
             )
             continue
-        prefix, _ = _split_prefix_text(raw, text)
+        prefix, _ = _split_prefix_text(line, text)
         collector.add(ProseLine(no, prefix, text, indent=len(prefix)), prefix)
 
     collector.break_run()
@@ -647,11 +773,36 @@ def _collect_runs(
     return []
 
 
+def _run_packing_violations(run: ProseRun, limit: int) -> list[tuple[int, str]]:
+    """Return `(line_no, first_word)` for lines not greedily packed."""
+    violations: list[tuple[int, str]] = []
+    last = run.lines[-1]
+    for a, b in zip(run.lines, run.lines[1:]):
+        words = b.text.split()
+        if not words:
+            continue
+        word = words[0]
+        extra = len(b.suffix) if (b is last and len(words) == 1) else 0
+        cur_len = len(a.prefix) + len(a.text)
+        if cur_len + 1 + len(word) + extra <= limit:
+            violations.append((a.no, word))
+    return violations
+
+
+def _run_needs_rewrap(lines: list[str], run: ProseRun, limit: int) -> bool:
+    """Return True if `run` has a line-length or greedy-packing violation."""
+    if any(len(lines[ln.no - 1]) > limit for ln in run.lines):
+        return True
+    return bool(_run_packing_violations(run, limit))
+
+
 def _rewrap_runs(
     lines: list[str], runs: list[ProseRun], limit: int
 ) -> list[str]:
     spans: list[tuple[int, int, list[str]]] = []
     for run in runs:
+        if not _run_needs_rewrap(lines, run, limit):
+            continue
         words = [w for ln in run.lines for w in ln.text.split()]
         if not words:
             continue
@@ -669,9 +820,13 @@ def _rewrap_runs(
                 rendered.append(cur)
                 cur = run.cont_prefix + word
         rendered.append(cur + run.suffix)
-        spans.append(
-            (run.lines[0].no, run.lines[-1].no - run.lines[0].no + 1, rendered)
-        )
+        first = run.lines[0].no
+        count = run.lines[-1].no - first + 1
+        if rendered != lines[first - 1 : first - 1 + count]:
+            spans.append((first, count, rendered))
+
+    if not spans:
+        return lines
 
     out: list[str] = []
     cursor = 0
@@ -704,10 +859,11 @@ def check_file_lines(
     if fix and prose_packing:
         runs = _collect_runs(lines, kind, prose_directives, notice_values)
         new_lines = _rewrap_runs(lines, runs, limit)
-        new_text = "\n".join(new_lines) + ("\n" if had_trailing_nl else "")
-        if new_text != text:
-            full_path.write_text(new_text, encoding="utf-8")
-            lines = new_lines
+        if new_lines != lines:
+            new_text = "\n".join(new_lines) + ("\n" if had_trailing_nl else "")
+            if new_text != text:
+                full_path.write_text(new_text, encoding="utf-8")
+                lines = new_lines
 
     findings: list[Finding] = []
     for idx, line in enumerate(lines, start=1):
@@ -723,23 +879,15 @@ def check_file_lines(
     if prose_packing:
         runs = _collect_runs(lines, kind, prose_directives, notice_values)
         for run in runs:
-            last = run.lines[-1]
-            for a, b in zip(run.lines, run.lines[1:]):
-                words = b.text.split()
-                if not words:
-                    continue
-                word = words[0]
-                extra = len(b.suffix) if (b is last and len(words) == 1) else 0
-                cur_len = len(a.prefix) + len(a.text)
-                if cur_len + 1 + len(word) + extra <= limit:
-                    findings.append(
-                        Finding(
-                            rel_path,
-                            a.no,
-                            "prose line is not greedily packed "
-                            f"('{word}' fits within {limit} columns)",
-                        )
+            for line_no, word in _run_packing_violations(run, limit):
+                findings.append(
+                    Finding(
+                        rel_path,
+                        line_no,
+                        "prose line is not greedily packed "
+                        f"('{word}' fits within {limit} columns)",
                     )
+                )
 
     return findings
 

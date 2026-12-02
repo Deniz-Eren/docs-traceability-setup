@@ -21,6 +21,9 @@ by category, ordered newest first within each category.
 
 <!-- [CAT] Development -->
 
+- [x] COMPLETE 2026-12-02 fix: preserve C/C++ block comment delimiters, align
+  continuation prefixes, skip multi-comment lines, and make `--fix` idempotent
+  in check_line_length.py and check_headers.py
 - [x] COMPLETE 2026-11-28 refactor: write short license summaries with no full
   license text blocks in THIRD-PARTY-NOTICES.md and state-management skill
   (ADR-12)
