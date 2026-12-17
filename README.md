@@ -84,7 +84,9 @@ formatted in your chosen `slug` or zero-padded `number` ID style):
         ├── CONVENTIONS.md              ← Active conventions (con)
         ├── TASKS.md                    ← Active tasks (task)
         ├── ROADMAP.md                  ← Planned milestones (roadmap)
-        └── HISTORY.md                  ← Archived done/cancelled entries
+        ├── HISTORY.md                  ← Archived done/cancelled entries
+        └── tasks/                      ← Optional per-task plans (opt.)
+            └── <TSK_ID>.md             ← Synced YAML frontmatter + plan
 ```
 
 - `*` In `subdirectory` CMake mode, `add_subdirectory(docs)` and

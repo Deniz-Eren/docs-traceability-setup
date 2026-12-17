@@ -55,3 +55,19 @@ Start every human-authored Python, CMake, shell, and C/C++ file with a Doxygen
 header block carrying `@file`, `@brief`, and `@copyright` matching the
 `[file-header]` section of `.editorconfig`.
 ```
+
+### {{CNV_TASK_PLANS_ID}} — Per-Task Detailed Planning Files
+
+```{con} Per-task detailed planning files
+:id: {{CNV_TASK_PLANS_ID}}
+:status: active
+:traces: {{ADR_SPHINX_NEEDS_ID}}
+
+Keep canonical `{task}` directives only in [TASKS.md](TASKS.md) and
+[HISTORY.md](HISTORY.md). Store optional detailed implementation plans in
+`docs/records/tasks/<TSK_ID>.md` with YAML frontmatter (`id`, `status`,
+`created`, `updated` in `YYYY-MM-DD` format) and no duplicate `{task}`
+directives. Update `status` and `updated` whenever a task changes state or moves
+to [HISTORY.md](HISTORY.md). Enforce all standard documentation and source-text
+checks on `docs/records/tasks/` with no exemptions.
+```

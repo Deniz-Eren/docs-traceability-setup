@@ -143,6 +143,64 @@ specs under `docs/skills/*/references/`, `LICENSE.md`, and
 
 <!-- [CAT] Traceability Model -->
 
+## ADR-13 (2026-12-18): Support optional per-task detailed planning files
+
+### Context
+
+Summary `{task}` entries in `docs/records/TASKS.md` and archived entries in
+`docs/records/HISTORY.md` stay intentionally brief. Placing a detailed
+implementation plan, checklist, or structured notes inline crowds `TASKS.md`.
+Placing unreferenced Markdown files under `docs/` causes Sphinx `-W` builds to
+fail with toctree warnings.
+
+### Decision
+
+Define `docs/records/tasks/<TSK_ID>.md` as the optional companion directory for
+per-task detailed planning files, matching the project `TSK_` ID convention
+(`id.style` and `id.digits`):
+
+- Start each file with YAML frontmatter containing `id`, `status` (planning
+  enum: `open`, `in_progress`, `done`, `cancelled`), `created`, and `updated`
+  (ISO `YYYY-MM-DD`).
+- Keep canonical `{task}` directives solely in `docs/records/TASKS.md` and
+  `docs/records/HISTORY.md`, with no duplicate `{task}` directives in
+  `docs/records/tasks/`. Update `status` and `updated` in the matching plan file
+  whenever a task changes status or moves to `HISTORY.md`.
+- Add `"records/tasks"` to `exclude_patterns` in
+  `assets/repo/config/sphinx/conf.py` so Sphinx `-W` builds ignore
+  `docs/records/tasks/` without toctree warnings.
+- Document the convention in `references/model.md`,
+  `references/configuration.md` (`{{CNV_TASK_PLANS_ID}}` -> `CNV_TASK_PLANS` /
+  `CNV_0004`), `references/checks.md`, `references/migration.md`, `README.md`,
+  and `assets/repo/docs/records/` (`CONVENTIONS.md`, `TASKS.md`, `HISTORY.md`,
+  `README.md`).
+- Extend `assets/repo/tools/traceability/check_needs_audit.py` to audit optional
+  `docs/records/tasks/*.md` files when present (filename format, YAML
+  frontmatter validity, `id` matching filename, `status` matching the canonical
+  `{task}` in `needs.json`, and no duplicate `{task}` directives).
+- Enforce all standard documentation and source-text checks on
+  `docs/records/tasks/` with no exemptions in `.editorconfig` or
+  `.agent-scaffolding.yml`.
+
+### Alternatives
+
+- Put full implementation plans and checklists inline inside `TASKS.md` (crowds
+  the active task list and degrades readability)
+- Include `docs/records/tasks/` in Sphinx HTML toctrees or duplicate `{task}`
+  directives per file (splits the canonical task list across files and risks
+  duplicate IDs or Sphinx warnings)
+- Exempt `docs/records/tasks/` from line-length, prose-packing, or STE checks
+  (lowers documentation quality on project-authored Markdown files)
+
+### Consequences
+
+- Teams can write detailed per-task plans in `docs/records/tasks/<TSK_ID>.md`
+  without crowding `TASKS.md` or triggering Sphinx `-W` toctree warnings.
+- CTest `docs.audit` prevents status drift between `docs/records/tasks/`
+  frontmatter and canonical `{task}` records in `TASKS.md` / `HISTORY.md`.
+- Task plan files stay fully compliant with 80-column formatting, greedy prose
+  packing, STE style, and pre-commit checks.
+
 ## ADR-9 (2026-11-20): Standardize DataTables style and record ordering
 
 ### Context

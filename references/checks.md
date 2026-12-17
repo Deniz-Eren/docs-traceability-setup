@@ -69,6 +69,12 @@ Executed by CTest (`docs.audit`, depending on `docs.needs`) against
 - Existing `parent_need` for every nested child item.
 - Single domain per layer document matching its lowercase filename.
 - Decision filename matching its `ADR_`, `BDR_`, or `WDR_` ID.
+- Optional per-task planning files in `docs/records/tasks/<TSK_ID>.md` (when
+  present): filename matches the configured `TSK_` ID format, and YAML
+  frontmatter (`id`, `status`, `created`, `updated` in `YYYY-MM-DD`) is valid.
+  Frontmatter `id` matches the filename, `status` matches the canonical `{task}`
+  status in `needs.json` (`TASKS.md` or `HISTORY.md`), and no duplicate `{task}`
+  directives appear in the body.
 
 ## 4. Skill Source-Text Checks (`scripts/check_text.py`)
 
@@ -122,10 +128,11 @@ support the exact same CLI contract:
   Python docstrings resolved with AST.
 - Keeps these structures untouched: paragraph breaks, list boundaries (wrapped
   lines in one list item still pack), headings, underlines, indented blocks, and
-  code fences. It also keeps MyST `---` YAML directive options, RST literal
-  blocks (`::`), tables, directive fields, and non-prose directives (`toctree`,
-  `needtable`, `need-code-trace`, `include`). Markdown link definitions, Doxygen
-  commands, `need::` tags, and verbatim `[file-header]` notice lines stay
-  untouched too.
+  code fences. It also keeps top-of-file Markdown YAML frontmatter (such as in
+  `docs/records/tasks/<TSK_ID>.md`), MyST `---` YAML directive options, RST
+  literal blocks (`::`), tables, directive fields, and non-prose directives
+  (`toctree`, `needtable`, `need-code-trace`, `include`). Markdown link
+  definitions, Doxygen commands, `need::` tags, and verbatim `[file-header]`
+  notice lines stay untouched too.
 - `--fix` greedily re-wraps prose paragraphs in place and reports remaining
   unbreakable lines (for example long URLs or code lines).

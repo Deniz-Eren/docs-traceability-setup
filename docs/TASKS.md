@@ -21,6 +21,9 @@ by category, ordered newest first within each category.
 
 <!-- [CAT] Development -->
 
+- [x] COMPLETE 2026-12-18 feat: support optional per-task detailed planning
+  files in `docs/records/tasks/` with Sphinx exclusion, `CNV_0004` template
+  convention, and `check_needs_audit.py` frontmatter/status-sync audit (ADR-13)
 - [x] COMPLETE 2026-12-02 fix: preserve C/C++ block comment delimiters, align
   continuation prefixes, skip multi-comment lines, and make `--fix` idempotent
   in check_line_length.py and check_headers.py

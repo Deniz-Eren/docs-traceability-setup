@@ -7,9 +7,11 @@ The Sphinx build excludes this file.
 
 This layout organizes documents by engineering abstraction level from
 `00-overview/` through `60-verification/`, plus project records in `records/`.
-Write each item one time as a Sphinx-Needs directive with a permanent ID, one
-status, and forward links only. Sphinx-Needs computes all back-links, indexes,
-and coverage views.
+Optional detailed task plans live in `records/tasks/<TSK_ID>.md` (excluded from
+Sphinx builds and kept synchronized with `records/TASKS.md` and
+`records/HISTORY.md`). Write each item one time as a Sphinx-Needs directive with
+a permanent ID, one status, and forward links only. Sphinx-Needs computes all
+back-links, indexes, and coverage views.
 
 ## Syntax, IDs, Links, Statuses, and Tags
 

@@ -21,6 +21,7 @@ statuses, tags, comment markers, and test file patterns to `conf.py`,
 | `docs/50-components/` | White-box behavior, state machines | `comp` |
 | `docs/60-verification/` | Verification items, reports | `ver` |
 | `docs/records/` | Conventions, planning records | `con`, `task`, `roadmap` |
+| `docs/records/tasks/` | Optional per-task detailed plans | — |
 
 - **One document per domain per layer:** `docs/20-system/<domain>.md` contains
   only items of `<DOMAIN>` (lowercase filename). The audit enforces this rule.
@@ -135,6 +136,27 @@ superseded, deprecated, proposed}`.
   entries trace into the model. Completed or cancelled entries move verbatim
   into `HISTORY.md` (newest first) with status `done` or `cancelled`. Normative
   items and records do not reference `TSK_` or `RDM_` IDs.
+- **Per-task detailed planning files (`docs/records/tasks/<TSK_ID>.md`):**
+  optional companion files for detailed implementation plans, checklists, or
+  structured notes.
+  - **Naming:** match the project `TSK_` ID convention (`id.style` and
+    `id.digits`), for example `docs/records/tasks/TSK_0029.md`.
+  - **YAML frontmatter:** start each file with `---` YAML frontmatter containing
+    `id`, `status` (planning enum: `open`, `in_progress`, `done`, `cancelled`),
+    `created`, and `updated` (ISO `YYYY-MM-DD`).
+  - **Single source of truth and sync:** keep canonical `{task}` directives only
+    in `docs/records/TASKS.md` and `docs/records/HISTORY.md`, with no duplicate
+    `{task}` directives in `docs/records/tasks/`. Update frontmatter `status`
+    and `updated` whenever the canonical task changes status or moves to
+    `HISTORY.md`.
+  - **Sphinx scope:** `config/sphinx/conf.py` lists `records/tasks` in
+    `exclude_patterns` so Sphinx `-W` builds do not emit toctree warnings.
+  - **Documentation standards (no exemptions):** enforce all standard checks on
+    `docs/records/tasks/` (80-column `max_line_length`, greedy prose packing in
+    `check_text.py`, STE checks, and pre-commit link, placeholder, and home-path
+    checks). Do not add `docs/records/tasks` to `.agent-scaffolding.yml`
+    `exclude_paths` or `max_line_length = off` for `docs/records/tasks/**` in
+    `.editorconfig`.
 - Each record page starts with `Purpose`, `Structure`, and `Formatting Rules`,
   followed by a DataTables `needtable` with a `traces_back as "Traced by"`
   column (with `;` column separators). Planning pages filter by their own

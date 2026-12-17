@@ -458,6 +458,48 @@ class CheckLineLengthTests(unittest.TestCase):
             self.assertEqual(findings2, [])
             self.assertEqual(p.read_text(encoding="utf-8"), after_first)
 
+    def test_markdown_task_plan_yaml_frontmatter_preserved_and_body_packed(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rel = Path("docs/records/tasks/TSK_0029.md")
+            p = root / rel
+            p.parent.mkdir(parents=True)
+            p.write_text(
+                "---\n"
+                "id: TSK_0029\n"
+                "status: open\n"
+                "created: 2026-12-18\n"
+                "updated: 2026-12-18\n"
+                "---\n"
+                "\n"
+                "# Implementation Plan\n"
+                "\n"
+                "Short line\n"
+                "that packs cleanly in the Markdown body.\n",
+                encoding="utf-8",
+            )
+            before = check_file_lines(root, rel, KIND_MARKDOWN, 80)
+            self.assertEqual(len(before), 1)
+            after = check_file_lines(root, rel, KIND_MARKDOWN, 80, fix=True)
+            self.assertEqual(after, [])
+            content = p.read_text(encoding="utf-8")
+            self.assertTrue(
+                content.startswith(
+                    "---\n"
+                    "id: TSK_0029\n"
+                    "status: open\n"
+                    "created: 2026-12-18\n"
+                    "updated: 2026-12-18\n"
+                    "---\n"
+                )
+            )
+            self.assertIn(
+                "Short line that packs cleanly in the Markdown body.\n",
+                content,
+            )
+
     def test_check_text_cli_exit_codes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

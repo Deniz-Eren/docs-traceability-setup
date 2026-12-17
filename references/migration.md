@@ -67,14 +67,15 @@ Port each file's full content and then remove the replaced pre-existing file:
   `docs/agents/`, `docs/THIRD-PARTY-NOTICES.md`, helper build/format scripts,
   and any immutable pre-existing specification documents.
 - **Exclude non-Sphinx files from the Sphinx build:** Ensure `exclude_patterns`
-  in `config/sphinx/conf.py` includes `skills`, `agents`,
+  in `config/sphinx/conf.py` includes `skills`, `agents`, `records/tasks`,
   `THIRD-PARTY-NOTICES.md`, and any immutable or imported documents placed
   directly under `docs/` so Sphinx builds cleanly under `-W --keep-going`.
 - **Preserve copyright and line-length exemptions:** Copy existing copyright and
   license notices into `[file-header]` in `.editorconfig`. Add `max_line_length
   = off` sections in `.editorconfig` for `LICENSE.md`,
   `docs/THIRD-PARTY-NOTICES.md`, copied third-party specification references
-  (such as `docs/skills/*/references/**`), and any immutable documents.
+  (such as `docs/skills/*/references/**`), and any immutable documents. Do not
+  exempt `docs/records/tasks/**` in `.editorconfig` or `.agent-scaffolding.yml`.
 - **Update governance, README, and skill links in place:**
   - `AGENTS.md`: Update checklists and links so references to the replaced
     vision, architecture, decision, convention, task, and roadmap documents

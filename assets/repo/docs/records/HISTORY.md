@@ -13,6 +13,9 @@ Entries are stored newest first without modifying their original IDs or links.
 
 - Set the status of every archived item to `done` or `cancelled`.
 - Never reuse IDs from archived entries.
+- When a matching `docs/records/tasks/<TSK_ID>.md` file exists, update its YAML
+  frontmatter `status` (`done` or `cancelled`) and `updated` date (`YYYY-MM-DD`)
+  to match the archived entry.
 
 ```{needtable} Completed tasks and roadmap items
 :types: task, roadmap

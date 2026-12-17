@@ -61,6 +61,7 @@ exclude_patterns = [
     "THIRD-PARTY-NOTICES.md",
     "skills",
     "agents",
+    "records/tasks",
     "_build",
     "Thumbs.db",
     ".DS_Store",

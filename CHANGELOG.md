@@ -62,6 +62,13 @@ Record the important changes of docs-traceability-setup. The format follows
 
 ### Added
 
+- Optional per-task detailed planning files convention
+  (`docs/records/tasks/<TSK_ID>.md`) with synchronized YAML frontmatter (`id`,
+  `status`, `created`, `updated`) and ADR-13. Added `"records/tasks"` to Sphinx
+  `exclude_patterns` in `assets/repo/config/sphinx/conf.py`, template convention
+  `{{CNV_TASK_PLANS_ID}}` (`CNV_TASK_PLANS` / `CNV_0004`), frontmatter and
+  status-sync auditing in `assets/repo/tools/traceability/check_needs_audit.py`,
+  and unit tests.
 - Resultant target project file structure overview and behavior summary in
   `README.md`.
 - General port-and-replace procedure for repositories with pre-existing project

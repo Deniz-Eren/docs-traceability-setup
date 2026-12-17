@@ -130,6 +130,7 @@ When copying `assets/repo/` into `<repo>`:
 |`{{CNV_CODE_TAGS_ID}}`|`CNV_CODE_TAGS`|`CNV_0001`|
 |`{{CNV_SOURCE_TEXT_ID}}`|`CNV_SOURCE_TEXT`|`CNV_0002`|
 |`{{CNV_FILE_HEADER_ID}}`|`CNV_FILE_HEADER`|`CNV_0003`|
+|`{{CNV_TASK_PLANS_ID}}`|`CNV_TASK_PLANS`|`CNV_0004`|
 |`{{TSK_POWER_MONITOR_ID}}`|`TSK_POWER_MONITOR`|`TSK_0001`|
 
 In `number` mode, also rename the decision template files (`BDR_MAGIC_LINKS.md`

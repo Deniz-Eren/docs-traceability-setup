@@ -14,6 +14,10 @@ model through `:traces:`.
 - Normative specifications and records must never link to `TSK_` items.
 - Move completed or cancelled tasks verbatim into [HISTORY.md](HISTORY.md) with
   status `done` or `cancelled`.
+- Put optional detailed implementation plans in `docs/records/tasks/<TSK_ID>.md`
+  with YAML frontmatter (`id`, `status`, `created`, `updated` in `YYYY-MM-DD`)
+  and no duplicate `{task}` directives. Update `status` and `updated` whenever a
+  task changes status or moves to [HISTORY.md](HISTORY.md).
 
 ```{needtable} All tasks
 :types: task
