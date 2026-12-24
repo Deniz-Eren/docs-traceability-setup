@@ -4,7 +4,8 @@ description: >
   Scaffold a Sphinx, MyST-Parser, Sphinx-Needs, and CMake/CTest docs-as-code
   traceability model in a new project, migrate an existing project's
   documentation to this model, or examine repository source text for line
-  length, greedy prose packing, and Doxygen file headers. Use for any
+  length, greedy prose packing, Doxygen file headers, and optional Doxygen
+  source links. Use for any
   programming language when setting up or changing documentation, requirements,
   architecture specifications, ICDs, Workflow Decision Records (WDR), Business
   Decision Records (BDR), Architecture Decision Records (ADR), conventions,
@@ -87,7 +88,9 @@ targets or CTest entries.
    `.docs-traceability-setup.yml`, including `id.style` and `id.digits` IDs and
    decision filenames. Rename layer `example.md` templates to `<domain>.md`,
    merge `assets/requirements.txt` into `build.python_manifest`, and update or
-   make `.editorconfig`. If you run the workflow again with a complete
+   make `.editorconfig`. Apply the optional Doxygen placeholders and files from
+   [references/doxygen.md](references/doxygen.md) when `build.doxygen` is not
+   `off`. If you run the workflow again with a complete
    `.docs-traceability-setup.yml`, it skips the interview and changes no files.
 4. **Connect the build.** Use `build.cmake_mode` from
    `.docs-traceability-setup.yml`:
@@ -132,5 +135,7 @@ Report all findings and run `--fix` only when explicitly requested by the user.
   MyST/RST syntax, modal verb, `{need}` references, and in-code `need::` tags.
 - [references/checks.md](references/checks.md): Sphinx-Needs warnings,
   `need_tag_check`, `check_needs_audit`, and skill `check_text.py` checks.
+- [references/doxygen.md](references/doxygen.md): optional Doxygen integration,
+  source links, `needs-links.json` export, and container template.
 - [references/migration.md](references/migration.md): step-by-step migration of
   an existing documentation/traceability repository.

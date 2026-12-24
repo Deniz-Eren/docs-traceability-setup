@@ -76,7 +76,28 @@ Executed by CTest (`docs.audit`, depending on `docs.needs`) against
   status in `needs.json` (`TASKS.md` or `HISTORY.md`), and no duplicate `{task}`
   directives appear in the body.
 
-## 4. Skill Source-Text Checks (`scripts/check_text.py`)
+## 4. Optional Doxygen Integration Checks
+
+When `build.doxygen` is `on` or `auto` (with Doxygen available), CTest runs
+`docs.doxygen` as a fixture setup test and `docs.doxygen.links` as a dependent
+fixture setup test. `docs.doxygen.links` converts the tagfile to
+`<build>/docs/doxygen-links.json`. The `docs.html`, `docs.needs`, and
+`docs.audit` tests require the resulting fixture.
+
+The target unit tests in `tests/traceability/` cover tagfile parsing and
+source-link rewriting:
+
+- `test_doxygen_tagfile.py` checks path normalization, file and member mapping,
+  and stable sorted JSON output.
+- `test_source_links.py` checks relative and external source-link rewriting,
+  doctree replacement, and `needs-links.json` export data.
+
+The Sphinx `needs_links` extension writes `<build>/docs/needs/needs-links.json`
+after a successful HTML or needs build. The `source_links` extension rewrites
+`need-code-trace` source references to Doxygen HTML pages when the link map
+exists. See [doxygen.md](doxygen.md) for the configuration keys and file format.
+
+## 5. Skill Source-Text Checks (`scripts/check_text.py`)
 
 Run from `$SKILL` with the Python 3.11+ standard library only (no venv
 required):

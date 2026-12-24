@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -39,6 +40,8 @@ extensions = [
     "myst_parser",
     "sphinx_needs",
     "need_tag_check",
+    "source_links",
+    "needs_links",
 ]
 
 _graphviz_mode = CONFIG["build"]["graphviz"]
@@ -55,6 +58,20 @@ def setup(app: object) -> None:
         app.tags.add("has_graphviz")
 
 myst_enable_extensions = ["colon_fence"]
+
+_doxygen_output_dir = str(CONFIG["build"].get("doxygen_output_dir", "doxygen"))
+_relative_link_base = str(
+    CONFIG["build"].get("doxygen_relative_link_base", "")
+)
+if not _relative_link_base:
+    _relative_link_base = f"../{_doxygen_output_dir}/html"
+source_links_file = os.environ.get("DOCS_SOURCE_LINKS_JSON", "")
+doxygen_relative_link_base = _relative_link_base
+doxygen_external_base_url = str(
+    CONFIG["build"].get("doxygen_external_base_url", "")
+)
+docs_external_base_url = str(CONFIG["build"].get("external_base_url", ""))
+needs_links_file = os.environ.get("DOCS_NEEDS_LINKS_JSON", "")
 
 exclude_patterns = [
     "README.md",

@@ -23,6 +23,7 @@ VALID_ID_STYLES = frozenset({"slug", "number"})
 VALID_MARKUPS = frozenset({"myst", "rst"})
 VALID_CMAKE_MODES = frozenset({"subdirectory", "standalone"})
 VALID_GRAPHVIZ_MODES = frozenset({"auto", "on", "off"})
+VALID_DOXYGEN_MODES = frozenset({"auto", "on", "off"})
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "project": {
@@ -49,6 +50,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "python_manifest": "requirements.txt",
         "docs_auto_install": False,
         "graphviz": "auto",
+        "doxygen": "off",
+        "doxygen_output_dir": "doxygen",
+        "doxygen_relative_link_base": "",
+        "doxygen_external_base_url": "",
+        "external_base_url": "",
     },
     "checks": {
         "file_headers": True,
@@ -74,6 +80,11 @@ SCHEMA_KEYS: dict[str, frozenset[str]] = {
             "python_manifest",
             "docs_auto_install",
             "graphviz",
+            "doxygen",
+            "doxygen_output_dir",
+            "doxygen_relative_link_base",
+            "doxygen_external_base_url",
+            "external_base_url",
         }
     ),
     "checks": frozenset({"file_headers", "prose_packing"}),
@@ -384,6 +395,28 @@ def validate_config(raw: dict[str, Any]) -> dict[str, Any]:
     graphviz = _require_str(build, "graphviz", "build", allow_empty=False)
     if graphviz not in VALID_GRAPHVIZ_MODES:
         raise ConfigError(f"invalid 'build.graphviz': '{graphviz}'")
+    doxygen = build.get("doxygen", "off")
+    if not isinstance(doxygen, str) or doxygen not in VALID_DOXYGEN_MODES:
+        raise ConfigError(
+            f"invalid 'build.doxygen': '{doxygen}' "
+            "(expected 'auto', 'on', or 'off')"
+        )
+    doxygen_output_dir = build.get("doxygen_output_dir", "doxygen")
+    if not isinstance(doxygen_output_dir, str) or not (
+        doxygen_output_dir.strip()
+    ):
+        raise ConfigError(
+            "'build.doxygen_output_dir' must be a non-empty string"
+        )
+    doxygen_relative_link_base = build.get("doxygen_relative_link_base", "")
+    if not isinstance(doxygen_relative_link_base, str):
+        raise ConfigError("'build.doxygen_relative_link_base' must be a string")
+    doxygen_external_base_url = build.get("doxygen_external_base_url", "")
+    if not isinstance(doxygen_external_base_url, str):
+        raise ConfigError("'build.doxygen_external_base_url' must be a string")
+    external_base_url = build.get("external_base_url", "")
+    if not isinstance(external_base_url, str):
+        raise ConfigError("'build.external_base_url' must be a string")
 
     checks = raw["checks"]
     file_headers = _require_bool(checks, "file_headers", "checks")
@@ -413,6 +446,11 @@ def validate_config(raw: dict[str, Any]) -> dict[str, Any]:
             "python_manifest": python_manifest,
             "docs_auto_install": docs_auto_install,
             "graphviz": graphviz,
+            "doxygen": doxygen,
+            "doxygen_output_dir": doxygen_output_dir,
+            "doxygen_relative_link_base": doxygen_relative_link_base,
+            "doxygen_external_base_url": doxygen_external_base_url,
+            "external_base_url": external_base_url,
         },
         "checks": {
             "file_headers": file_headers,

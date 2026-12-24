@@ -44,6 +44,7 @@ TN: unittest                    # Python unit test framework
 # --- Technical Nouns: computer science and traceability --------------------
 TN: abstraction                 # engineering layer level
 TN: alias                       # alternate identifier or label
+TN: anchor                      # HTML fragment link target
 TN: architecture                # system structural design
 TN: artifact                    # build or workflow output
 TN: attribution                 # third-party credit record
@@ -61,6 +62,7 @@ TN: comment                     # source-code comment
 TN: commit                      # version-control revision
 TN: config                      # configuration shorthand
 TN: configuration               # tool or project settings
+TN: container                   # packaged build environment
 TN: context                     # execution or ADR background
 TN: coverage                    # requirement verification coverage
 TN: default                     # fallback configuration value
@@ -75,6 +77,7 @@ TN: enum                        # enumerated schema values
 TN: environment                 # runtime or virtual environment
 TN: fence                       # delimited code/directive block
 TN: file                        # filesystem file
+TN: fixture                     # CTest test setup dependency
 TN: filename                    # filesystem file name
 TN: footer                      # commit trailer line
 TN: format                      # data or text layout
@@ -92,6 +95,7 @@ TN: layout                      # directory or block structure
 TN: library                     # reusable software package
 TN: line                        # text line
 TN: link                        # traceability or web link
+TN: link map                    # source path to URL mapping
 TN: list                        # ordered sequence or bullet list
 TN: log                         # execution or Git history log
 TN: markup                      # structured text syntax
@@ -133,6 +137,7 @@ TN: suite                       # collection of unit tests
 TN: symlink                     # symbolic filesystem link
 TN: syntax                      # formal language grammar
 TN: table                       # structured rows and columns
+TN: tagfile                     # Doxygen XML symbol and file index
 TN: template                    # reusable file blueprint
 TN: text                        # character string content
 TN: token                       # lexical unit or placeholder

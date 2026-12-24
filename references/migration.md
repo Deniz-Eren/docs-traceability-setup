@@ -197,6 +197,10 @@ modifying files, then record it as a Markdown table (not Sphinx-Needs items) in
 - Keep project-specific Sphinx extensions, API and CLI doc generators, CMake
   targets, and custom tests. Update their paths and ID regexes to read
   `needs_model.py`, and keep them connected to the build.
+- If the project already uses Doxygen, keep its source inputs and options in
+  `config/doxygen/Doxyfile.in`, set `build.doxygen`, and migrate source links to
+  `source_links.py` and `needs-links.json` as described in
+  [doxygen.md](doxygen.md).
 - Replace project tag scanners or needs auditors with `tag_scan.py`,
   `need_tag_check.py`, and `check_needs_audit.py`. Do this **only** after you
   confirm that they cover all checks of the current scripts.

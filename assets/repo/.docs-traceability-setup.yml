@@ -33,6 +33,11 @@ build:
   python_manifest: {{PYTHON_MANIFEST}}
   docs_auto_install: {{DOCS_AUTO_INSTALL}}
   graphviz: {{GRAPHVIZ}}
+  doxygen: {{DOXYGEN_MODE}}
+  doxygen_output_dir: "{{DOXYGEN_OUTPUT_DIR}}"
+  doxygen_relative_link_base: "{{DOXYGEN_RELATIVE_LINK_BASE}}"
+  doxygen_external_base_url: "{{DOXYGEN_EXTERNAL_BASE_URL}}"
+  external_base_url: "{{EXTERNAL_BASE_URL}}"
 
 checks:
   file_headers: {{FILE_HEADERS}}

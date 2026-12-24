@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Deniz Eren <deniz.eren@outlook.com>
+# MIT License
+#
+# Container template for docs-traceability-setup target projects.
+# It includes CMake, Python, Doxygen, and Graphviz for documentation builds.
+
+FROM python:3.12-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        cmake \
+        doxygen \
+        git \
+        graphviz \
+        make \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]

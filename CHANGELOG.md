@@ -62,6 +62,17 @@ Record the important changes of docs-traceability-setup. The format follows
 
 ### Added
 
+- Optional Doxygen integration controlled by `build.doxygen`,
+  `build.doxygen_output_dir`, `build.doxygen_relative_link_base`,
+  `build.doxygen_external_base_url`, and `build.external_base_url` (ADR-14).
+  Added `assets/repo/config/doxygen/Doxyfile.in`, CMake targets `docs-doxygen`
+  and `docs-doxygen-links`, CTest fixtures `docs.doxygen` and
+  `docs.doxygen.links`, tagfile-to-link-map converter
+  `tools/traceability/doxygen_tagfile_to_links.py`, Sphinx extensions
+  `source_links.py` and `needs_links.py`, stable
+  `<build>/docs/needs/needs-links.json` export, and `containers/Containerfile`
+  with Doxygen and Graphviz. Added target and repository unit tests for tagfile
+  parsing and source-link rewriting.
 - Optional per-task detailed planning files convention
   (`docs/records/tasks/<TSK_ID>.md`) with synchronized YAML frontmatter (`id`,
   `status`, `created`, `updated`) and ADR-13. Added `"records/tasks"` to Sphinx

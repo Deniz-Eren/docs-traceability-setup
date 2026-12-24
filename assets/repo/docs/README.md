@@ -66,6 +66,21 @@ ctest --test-dir build -L docs --output-on-failure
 For standalone documentation builds without a root `CMakeLists.txt`, configure
 with `cmake -S docs -B build`.
 
+## Optional Doxygen Source Links
+
+Set `build.doxygen` to `on` or `auto` in `.docs-traceability-setup.yml` to build
+Doxygen HTML and source pages. The CMake targets `docs-doxygen` and
+`docs-doxygen-links` build the Doxygen output and convert its tagfile to
+`build/docs/doxygen-links.json`. The Sphinx `source_links` extension rewrites
+source references in the `need-code-trace` table to Doxygen source pages when
+the link map exists. The `needs_links` extension writes
+`build/docs/needs/needs-links.json` with a stable mapping from need IDs to page
+URLs and anchors. Set `build.doxygen_output_dir`,
+`build.doxygen_relative_link_base`, `build.doxygen_external_base_url`, and
+`build.external_base_url` when the default paths or exported manual URLs do not
+fit the project. The `containers/Containerfile` template installs CMake,
+Python, Doxygen, and Graphviz.
+
 ## Source Text Conventions
 
 Source and documentation files follow an 80-column maximum line length, greedy

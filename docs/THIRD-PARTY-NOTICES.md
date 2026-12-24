@@ -71,6 +71,21 @@ project. The primary license is in [LICENSE.md](../LICENSE.md).
 * **License:** MIT License (`MIT`). The full license text is in the
   [ruff repository](https://github.com/astral-sh/ruff/blob/main/LICENSE).
 
+### Doxygen
+* **Function:** Optional source documentation generator in the target
+  `containers/Containerfile` template and `config/doxygen/Doxyfile.in`.
+* **Source:** [github.com/doxygen/doxygen](https://github.com/doxygen/doxygen)
+* **License:** GNU General Public License v2.0 (`GPL-2.0-only`). The full
+  license text is in the
+  [Doxygen repository](https://github.com/doxygen/doxygen/blob/master/LICENSE).
+
+### Graphviz
+* **Function:** Optional diagram layout tool in the target
+  `containers/Containerfile` template and `sphinx.ext.graphviz` builds.
+* **Source:** [gitlab.com/graphviz/graphviz](https://gitlab.com/graphviz/graphviz)
+* **License:** Eclipse Public License 2.0 (`EPL-2.0`). The full license text is
+  in the [Graphviz repository](https://gitlab.com/graphviz/graphviz/-/blob/main/LICENSE).
+
 [cc-src]: https://github.com/conventional-commits/conventionalcommits.org/blob/master/content/v1.0.0/index.md
 [agentskills-src]: https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx
 [semver-src]: https://github.com/semver/semver.md/blob/master/semver.md

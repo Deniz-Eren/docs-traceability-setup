@@ -21,6 +21,10 @@ by category, ordered newest first within each category.
 
 <!-- [CAT] Development -->
 
+- [x] COMPLETE 2026-12-24 feat: add optional Doxygen integration with Doxyfile
+  template, CMake targets, CTest fixtures, tagfile converter, Sphinx source-link
+  extension, stable needs-links.json export, container template, and unit tests
+  (ADR-14)
 - [x] COMPLETE 2026-12-18 feat: support optional per-task detailed planning
   files in `docs/records/tasks/` with Sphinx exclusion, `CNV_0004` template
   convention, and `check_needs_audit.py` frontmatter/status-sync audit (ADR-13)

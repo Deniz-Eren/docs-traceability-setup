@@ -47,6 +47,11 @@ build:
   python_manifest: requirements.txt  # Target Python dependency manifest
   docs_auto_install: false      # Default for DOCS_AUTO_INSTALL
   graphviz: auto                # "auto", "on", or "off"
+  doxygen: off                  # "off", "on", or "auto" (optional)
+  doxygen_output_dir: doxygen   # Path under <build>/docs
+  doxygen_relative_link_base: ""  # Default: ../<output_dir>/html
+  doxygen_external_base_url: "" # Optional public Doxygen HTML URL
+  external_base_url: ""         # Optional public Sphinx manual URL
 
 checks:
   file_headers: true            # Enable Doxygen header check
@@ -64,6 +69,11 @@ checks:
   generation. When `id.style` is `number`, `id.digits` must be a positive
   integer (for example `3` for `NNN`, `4` for `NNNN`, `5` for `NNNNN`).
 - `model.decision_types` can contain any subset of `adr`, `bdr`, and `wdr`.
+- `build.doxygen` accepts `off`, `on`, or `auto` and defaults to `off`.
+  `build.doxygen_output_dir` must be non-empty and defaults to `doxygen`.
+  `build.doxygen_relative_link_base`, `build.doxygen_external_base_url`, and
+  `build.external_base_url` default to empty strings. See
+  [doxygen.md](doxygen.md) for the optional integration.
 
 ## Interview Procedure
 
@@ -81,8 +91,10 @@ checks:
    - `authoring.primary_markup` and `authoring.modal_verb`.
    - `model.decision_types`, `model.ver_method_tags`,
      `model.test_file_patterns`, and `model.code_tag_exclude`.
-   - `build.cmake_mode`, `build.python_manifest`, `build.docs_auto_install`, and
-     `build.graphviz`.
+   - `build.cmake_mode`, `build.python_manifest`, `build.docs_auto_install`,
+     `build.graphviz`, `build.doxygen`, `build.doxygen_output_dir`,
+     `build.doxygen_relative_link_base`, `build.doxygen_external_base_url`, and
+     `build.external_base_url`.
    - `checks.file_headers` (and the `[file-header]` notice lines for
      `.editorconfig` when `true`) and `checks.prose_packing`.
 4. Do not silently assume defaults for unanswered items unless the user
@@ -101,7 +113,12 @@ When copying `assets/repo/` into `<repo>`:
   duplicates (see [migration.md](migration.md)).
 - Replace `{{PLACEHOLDER}}` tokens from `.docs-traceability-setup.yml` and
   `.editorconfig` (`{{DOCS_AUTO_INSTALL_CMAKE}}` is `ON` when
-  `build.docs_auto_install` is `true`, else `OFF`).
+  `build.docs_auto_install` is `true`, else `OFF`). Replace `{{DOXYGEN_MODE}}`
+  with `build.doxygen`, `{{DOXYGEN_OUTPUT_DIR}}` with
+  `build.doxygen_output_dir`, `{{DOXYGEN_RELATIVE_LINK_BASE}}` with
+  `build.doxygen_relative_link_base`, `{{DOXYGEN_EXTERNAL_BASE_URL}}` with
+  `build.doxygen_external_base_url`, and `{{EXTERNAL_BASE_URL}}` with
+  `build.external_base_url`.
 - Rename layer domain template files (`20-system/example.md`,
   `30-architecture/example.md`, `40-interfaces/example.md`,
   `50-components/example.md`, `60-verification/example.md`) to

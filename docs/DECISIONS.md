@@ -331,6 +331,58 @@ when scaffolding a target repository.
 
 <!-- [CAT] Tooling -->
 
+## ADR-14 (2026-12-24): Add optional Doxygen integration and stable need links
+
+### Context
+
+Target projects need optional source documentation from Doxygen without making
+Doxygen a mandatory build tool. Sphinx source links must work in local HTML
+builds and in exported manuals. Downstream tools such as the AIR app need a
+stable mapping from need IDs to page URLs and anchors instead of parsing Sphinx
+HTML.
+
+### Decision
+
+Add optional Doxygen integration controlled by the `build` section of
+`.docs-traceability-setup.yml`: `doxygen` (`off`, `on`, or `auto`, default
+`off`), `doxygen_output_dir` (default `doxygen`), `doxygen_relative_link_base`
+(default derived as `../<output_dir>/html`), `doxygen_external_base_url`, and
+`external_base_url`.
+
+Provide `assets/repo/config/doxygen/Doxyfile.in`,
+`assets/repo/tools/traceability/doxygen_tagfile_to_links.py`,
+`assets/repo/config/sphinx/source_links.py`, and
+`assets/repo/config/sphinx/needs_links.py`. Add CMake targets `docs-doxygen` and
+`docs-doxygen-links`, CTest fixture tests `docs.doxygen` and
+`docs.doxygen.links`, and fixture dependencies for `docs.html`, `docs.needs`,
+and `docs.audit`.
+
+Export `<build>/docs/needs/needs-links.json` as a sorted direct mapping from
+each need ID to `page_url` and `anchor`. Rewrite `need-code-trace` source
+references to Doxygen source pages and `#lNNNNN` line anchors when a link map
+exists, using the relative link base for Sphinx HTML and the configured external
+base URL for exported manuals. Add `containers/Containerfile` with CMake,
+Python, Doxygen, and Graphviz. Add unit tests for tagfile parsing and
+source-link rewriting.
+
+### Alternatives
+
+- Require Doxygen for every generated project (adds a mandatory tool dependency
+  and breaks environments without Doxygen)
+- Generate source links only to the repository host (does not use Doxygen source
+  pages or support exported manuals)
+- Let downstream tools parse Sphinx HTML for need locations (fragile across
+  Sphinx and Sphinx-Needs theme changes)
+
+### Consequences
+
+- Projects enable Doxygen with one configuration value and keep the default
+  build independent of Doxygen.
+- Sphinx source links work locally and in exported manuals, and downstream tools
+  consume a stable `needs-links.json` mapping.
+- Target tests cover tagfile parsing, source-link rewriting, and needs-link
+  export data.
+
 ## ADR-6 (2026-11-20): Use stdlib config parsers and dual Doxygen headers
 
 ### Context

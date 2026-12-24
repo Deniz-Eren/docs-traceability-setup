@@ -51,6 +51,7 @@ standard library. Repository development governance lives in `AGENTS.md`,
 │   ├── authoring.md
 │   ├── checks.md
 │   ├── configuration.md
+│   ├── doxygen.md
 │   ├── migration.md
 │   └── model.md
 ├── scripts/                   ← Source-text checkers + runner scripts
@@ -66,7 +67,7 @@ standard library. Repository development governance lives in `AGENTS.md`,
 │   └── tests/                 ← Python unittest suite for scripts
 ├── assets/
 │   ├── requirements.txt       ← Target Sphinx/Needs/MyST dependencies
-│   └── repo/                  ← Target templates (config/tools/docs)
+│   └── repo/                  ← Target templates (config/tools/docs/container)
 └── docs/
     ├── ARCHITECTURE.md        ← This file
     ├── CONVENTIONS.md         ← Names, formatting, copyright rules
@@ -87,9 +88,11 @@ standard library. Repository development governance lives in `AGENTS.md`,
   3.11+ standard-library source-text checkers (headers, line length, greedy
   prose packing) and unit tests.
 - **`assets/requirements.txt` & `assets/repo/`:** Target Sphinx-Needs 9 model
-  (`needs_model.py`, `conf.py`, `tag_scan.py`, `need_tag_check.py`), standalone
-  auditor (`check_needs_audit.py`), unit tests, CMake/CTest build, and layered
-  docs templates.
+  (`needs_model.py`, `conf.py`, `tag_scan.py`, `need_tag_check.py`), optional
+  Doxygen integration (`Doxyfile.in`, `source_links.py`, `needs_links.py`,
+  `doxygen_tagfile_to_links.py`), standalone auditor (`check_needs_audit.py`),
+  unit tests, CMake/CTest build, layered docs templates, and a container
+  template.
 - **`AGENTS.md`, `.agent-scaffolding.yml`, `.editorconfig`,
   `technical_terms.txt`, `allowed_phrases.txt`, `docs/`:** Repository
   governance, immutable specification ([init-prompt.md](init-prompt.md)),
@@ -107,9 +110,13 @@ standard library. Repository development governance lives in `AGENTS.md`,
   target `.docs-traceability-setup.yml` and `.editorconfig` for skill workflows
   and check mode.
 - **`assets/repo/config/sphinx/conf.py`:** Imports `needs_model.py`,
-  `need_tag_check.py`, and `tag_scan.py`, and reads
-  `.docs-traceability-setup.yml`. Target `docs/CMakeLists.txt` uses it for
-  Sphinx builds.
+  `need_tag_check.py`, `tag_scan.py`, `source_links.py`, and `needs_links.py`,
+  and reads `.docs-traceability-setup.yml`. Target `docs/CMakeLists.txt` uses it
+  for Sphinx builds.
+- **`assets/repo/config/doxygen/Doxyfile.in` &
+  `assets/repo/tools/traceability/doxygen_tagfile_to_links.py`:** Optional
+  Doxygen build and tagfile conversion to a stable source link map consumed by
+  `source_links.py`.
 - **`assets/repo/tools/traceability/check_needs_audit.py`:** Imports
   `needs_model.py` and reads `<build>/docs/needs/needs.json`. CTest `docs.audit`
   runs it.

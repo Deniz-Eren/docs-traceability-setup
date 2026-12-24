@@ -92,6 +92,43 @@ class ProjectConfigTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             validate_config(parse_simple_yaml(text))
 
+    def test_doxygen_defaults_when_omitted(self) -> None:
+        cfg = validate_config(parse_simple_yaml(VALID_SLUG_YAML))
+        self.assertEqual(cfg["build"]["doxygen"], "off")
+        self.assertEqual(cfg["build"]["doxygen_output_dir"], "doxygen")
+        self.assertEqual(cfg["build"]["doxygen_relative_link_base"], "")
+        self.assertEqual(cfg["build"]["doxygen_external_base_url"], "")
+        self.assertEqual(cfg["build"]["external_base_url"], "")
+
+    def test_doxygen_options_parse_and_validate(self) -> None:
+        text = VALID_SLUG_YAML.replace(
+            "  graphviz: auto\n",
+            "  graphviz: auto\n"
+            "  doxygen: on\n"
+            "  doxygen_output_dir: doxy\n"
+            "  doxygen_relative_link_base: ../doxy/html\n"
+            "  doxygen_external_base_url: https://example.com/doxy/\n"
+            "  external_base_url: https://example.com/docs/\n",
+        )
+        cfg = validate_config(parse_simple_yaml(text))
+        self.assertEqual(cfg["build"]["doxygen"], "on")
+        self.assertEqual(cfg["build"]["doxygen_output_dir"], "doxy")
+        self.assertEqual(
+            cfg["build"]["doxygen_relative_link_base"], "../doxy/html"
+        )
+        self.assertEqual(
+            cfg["build"]["doxygen_external_base_url"],
+            "https://example.com/doxy/",
+        )
+        self.assertEqual(
+            cfg["build"]["external_base_url"], "https://example.com/docs/"
+        )
+        bad = VALID_SLUG_YAML.replace(
+            "  graphviz: auto\n", "  graphviz: auto\n  doxygen: always\n"
+        )
+        with self.assertRaises(ConfigError):
+            validate_config(parse_simple_yaml(bad))
+
     def test_unknown_key_raises(self) -> None:
         text = VALID_SLUG_YAML + "  extra_flag: true\n"
         with self.assertRaises(ConfigError):

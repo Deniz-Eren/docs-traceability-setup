@@ -29,19 +29,28 @@ formatted in your chosen `slug` or zero-padded `number` ID style):
 ├── .editorconfig                       ← Line length, indent, [file-header]
 ├── CMakeLists.txt                      ← Adds docs subdirectory (opt.) *
 ├── requirements.txt                    ← Merged Sphinx/Needs/MyST deps **
+├── containers/
+│   └── Containerfile                   ← CMake, Python, Doxygen, Graphviz
 ├── config/
+│   ├── doxygen/
+│   │   └── Doxyfile.in                 ← Optional Doxygen template (opt.)
 │   └── sphinx/
 │       ├── conf.py                     ← Sphinx 8 / Sphinx-Needs 9 config
 │       ├── needs_model.py              ← Types, ID regexes, link matrix
 │       ├── tag_scan.py                 ← In-code need:: tag scanner
-│       └── need_tag_check.py           ← Build-time tag and table hooks
+│       ├── need_tag_check.py           ← Build-time tag and table hooks
+│       ├── source_links.py             ← Doxygen source-link rewriting
+│       └── needs_links.py              ← needs-links.json export
 ├── tools/
 │   └── traceability/
-│       └── check_needs_audit.py        ← Standalone needs.json auditor
+│       ├── check_needs_audit.py        ← Standalone needs.json auditor
+│       └── doxygen_tagfile_to_links.py ← Tagfile-to-link-map converter
 ├── tests/
 │   └── traceability/
 │       ├── test_tag_scan.py            ← Tag scanner unit tests
-│       └── test_check_needs_audit.py   ← Model auditor unit tests
+│       ├── test_check_needs_audit.py   ← Model auditor unit tests
+│       ├── test_doxygen_tagfile.py     ← Tagfile parser unit tests
+│       └── test_source_links.py        ← Source-link rewriting unit tests
 └── docs/
     ├── CMakeLists.txt                  ← Sphinx HTML build and CTest gates
     ├── README.md                       ← Contributor authoring/build guide
@@ -101,6 +110,13 @@ formatted in your chosen `slug` or zero-padded `number` ID style):
   `docs/THIRD-PARTY-NOTICES.md`) stay intact and excluded from Sphinx.
 - **Disabled decision types:** Any decision type omitted from
   `model.decision_types` (`adr`, `bdr`, `wdr`) is omitted from `docs/`.
+- **Optional Doxygen integration:** Set `build.doxygen` to `on` or `auto` to
+  build Doxygen HTML, convert its tagfile to a source link map, rewrite
+  `need-code-trace` source links, and export
+  `<build>/docs/needs/needs-links.json` for downstream tools. Configure the
+  output path, relative link base, and external manual base URL in
+  `.docs-traceability-setup.yml`. See
+  [references/doxygen.md](references/doxygen.md).
 - **Clean source tree:** All generated HTML and JSON build artifacts go
   out-of-source to `build/docs/`. The skill's source-text checkers run directly
   from this skill repository and are not copied into your project.
